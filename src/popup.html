@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <span class="title">Recently used tabs</span>
+      <span class="hint">Alt+Z / Alt+X</span>
+    </header>
+    <ul id="list" class="list" role="listbox" aria-label="Recently used tabs"></ul>
+    <p id="empty" class="empty" hidden>No tab history yet.</p>
+    <footer class="footer">
+      <label for="limit">Show</label>
+      <select id="limit" class="limit-select"></select>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

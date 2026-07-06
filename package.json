@@ -1,0 +1,10 @@
+{
+  "name": "mru-tab-switcher",
+  "version": "1.0.0",
+  "description": "Chromium (Edge/Chrome) MV3 extension to switch tabs by most-recently-used order, like history back/forward.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

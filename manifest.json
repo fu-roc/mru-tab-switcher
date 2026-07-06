@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "MRU Tab Switcher",
+  "version": "1.0.0",
+  "description": "Switch to the previous/next tab by most-recently-used (click) order, like history back/forward.",
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "Recently used tabs"
+  },
+  "permissions": ["tabs", "storage", "scripting", "activeTab"],
+  "commands": {
+    "toggle-switcher": {
+      "suggested_key": { "default": "Alt+Q" },
+      "description": "Open the centered MRU tab switcher overlay"
+    },
+    "prev-tab": {
+      "suggested_key": { "default": "Alt+Z" },
+      "description": "Go to the previous (older) used tab"
+    },
+    "next-tab": {
+      "suggested_key": { "default": "Alt+X" },
+      "description": "Go to the next (newer) used tab"
+    }
+  }
+}
