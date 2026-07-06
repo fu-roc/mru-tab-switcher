@@ -1,5 +1,7 @@
 # MRU Tab Switcher
 
+Language: English | [简体中文](README.zh-CN.md)
+
 A Chromium (Microsoft Edge / Google Chrome) Manifest V3 extension that lets you switch
 tabs by **most-recently-used (MRU) order** instead of the tab bar's physical order —
 behaving like browser history back/forward, but over your tab-click history.
