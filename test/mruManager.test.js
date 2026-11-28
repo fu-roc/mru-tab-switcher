@@ -66,6 +66,63 @@ test("prev command activates the previously used tab without reshuffling", async
   assert.deepEqual(browser._activated, [2, 1]);
 });
 
+test("preview keeps the current tab active until committed, without reshuffling history", async () => {
+  const tabs = [{ id: 1 }, { id: 2, title: "Second" }, { id: 3, active: true }];
+  const browser = makeFakeBrowser({ tabs });
+  const manager = new MruManager(browser);
+  for (const { id } of tabs) await manager.onActivated({ tabId: id, windowId: 1 });
+
+  await manager.onCommand("prev-tab", (tabId, items, start, offset) => {
+    assert.equal(tabId, 3);
+    assert.equal(items[start + offset].title, "Second");
+    return true;
+  });
+  assert.deepEqual(browser._activated, []);
+  assert.equal(manager.getHistory(1).pointer, 0);
+
+  await manager.confirmPreview(1, 3, 2);
+  await manager.onActivated({ tabId: 2, windowId: 1 });
+  assert.deepEqual(browser._activated, [2]);
+  assert.deepEqual(manager.getHistory(1).stack, [3, 2, 1]);
+  assert.equal(manager.getHistory(1).pointer, 1);
+});
+
+test("preview confirmation ignores an inactive source or a closed target", async () => {
+  const tabs = [{ id: 1, active: true }, { id: 2 }];
+  const browser = makeFakeBrowser({ tabs });
+  const manager = new MruManager(browser);
+  await manager.onActivated({ tabId: 2, windowId: 1 });
+  await manager.onActivated({ tabId: 1, windowId: 1 });
+
+  await manager.confirmPreview(1, 2, 1);
+  tabs.pop();
+  await manager.confirmPreview(1, 1, 2);
+  assert.deepEqual(browser._activated, []);
+});
+
+test("next offers a preview at the newest entry, even without earlier history", async () => {
+  const tabs = [{ id: 2, active: true, title: "Current" }];
+  const browser = makeFakeBrowser({ tabs });
+  const manager = new MruManager(browser);
+  const previews = [];
+  const preview = (tabId, items, start, offset) => {
+    previews.push({ tabId, ids: items.map((item) => item.id), start, offset });
+    return true;
+  };
+
+  await manager.onCommand("next-tab", preview);
+  tabs.push({ id: 1 });
+  await manager.onActivated({ tabId: 1, windowId: 1 });
+  await manager.onActivated({ tabId: 2, windowId: 1 });
+  await manager.onCommand("next-tab", preview);
+
+  assert.deepEqual(previews, [
+    { tabId: 2, ids: [2], start: 0, offset: -1 },
+    { tabId: 2, ids: [2, 1], start: 0, offset: -1 },
+  ]);
+  assert.deepEqual(browser._activated, []);
+});
+
 test("prev is a no-op with fewer than two tabs", async () => {
   const tabs = [{ id: 1 }];
   const browser = makeFakeBrowser({ windowId: 1, tabs });

@@ -85,13 +85,13 @@ Default keys:
 | Previous (older) tab | `Alt+Z` |
 | Next (newer) tab     | `Alt+X` |
 
-To change them, open `edge://extensions/shortcuts` (or `chrome://extensions/shortcuts`).
+Open **Settings** from the toolbar popup to see the active shortcuts. Select **Edit in browser** to change them.
 
 ## Usage
 
 1. Open three or more tabs and click through them, e.g. **A → B → C**.
-2. Press `Alt+Z` repeatedly: focus goes **C → B → A**.
-3. Press `Alt+X` to walk back toward the most recent tab.
+2. Hold **Alt** and press **Z** to open a multi-tab preview in recent-use order. The current tab is marked and the target is highlighted. Press **Z** again to highlight the next older tab.
+3. While holding **Alt**, press **X** to move toward newer tabs. Release **Alt** to activate the previewed tab, or press **Esc** to cancel.
 4. Manually click any tab: it becomes the newest entry and the history position resets.
 5. Press `Alt+Q` to open the **centered overlay** in the middle of the page. The last-used
    tab is preselected, so a single **Enter** switches back. Use ↑/↓ (or j/k) to move,
@@ -115,7 +115,6 @@ npm test
   pages** — browser-internal URLs (`edge://`, `chrome://`), the extensions/web store, the
   PDF viewer, and the default new-tab page forbid content-script injection. On those pages
   the `Alt+Q` shortcut does nothing; use the toolbar popup or `Alt+Z`/`Alt+X` instead.
-- Global modifier-key "hold to cycle" (Alt+Tab style) is not implemented; MV3 cannot
-  reliably detect the modifier-key release, so discrete Prev/Next commands are used.
+- Prev and Next switch directly on pages that block injection. When the page receives no keyboard events after the preview opens, a short timer commits the preview.
 - History is per-window by design and does not persist across full browser restarts
   (session storage is cleared); each window is re-seeded with its active tab on startup.

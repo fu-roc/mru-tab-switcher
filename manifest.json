@@ -11,6 +11,7 @@
     "default_popup": "src/popup.html",
     "default_title": "Recently used tabs"
   },
+  "options_ui": { "page": "src/options.html", "open_in_tab": true },
   "permissions": ["tabs", "storage", "scripting", "activeTab"],
   "commands": {
     "toggle-switcher": {
@@ -19,11 +20,11 @@
     },
     "prev-tab": {
       "suggested_key": { "default": "Alt+Z" },
-      "description": "Go to the previous (older) used tab"
+      "description": "Preview the previous (older) used tab"
     },
     "next-tab": {
       "suggested_key": { "default": "Alt+X" },
-      "description": "Go to the next (newer) used tab"
+      "description": "Preview the next (newer) used tab"
     }
   }
 }

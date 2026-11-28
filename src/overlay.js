@@ -1,10 +1,11 @@
 // Injected into the active tab by the background worker on the toggle-switcher command.
 // Re-injection toggles: if the overlay is already open, remove it and stop.
 (() => {
+  globalThis.mruTabPreview?.close();
   const HOST_ID = "__mru_tab_switcher_overlay__";
   const existing = document.getElementById(HOST_ID);
   if (existing) {
-    existing.remove();
+    existing.dispatchEvent(new Event("mru-close"));
     return;
   }
 
@@ -86,6 +87,8 @@
     document.removeEventListener("keydown", onKey, true);
     host.remove();
   }
+
+  host.addEventListener("mru-close", close);
 
   function activate(tabId) {
     chrome.runtime.sendMessage({ type: "activateTab", tabId });

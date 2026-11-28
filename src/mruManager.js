@@ -59,8 +59,9 @@ export class MruManager {
     await this.save();
   }
 
-  /** Execute a "prev-tab" / "next-tab" command against the last-focused window. */
-  async onCommand(command) {
+  /** Preview a step through the last-focused window's history, or switch directly if unavailable. */
+  async onCommand(command, preview) {
+    if (command !== "prev-tab" && command !== "next-tab") return;
     await this.load();
     const win = await this.browser.windows.getLastFocused({});
     const windowId = win.id;
@@ -68,13 +69,42 @@ export class MruManager {
 
     const tabs = await this.browser.tabs.query({ windowId });
     hist.prune(new Set(tabs.map((t) => t.id)));
-    if (hist.size < 2) return;
 
-    let targetTabId = null;
-    if (command === "prev-tab") targetTabId = hist.stepPrev();
-    else if (command === "next-tab") targetTabId = hist.stepNext();
+    const source = tabs.find((tab) => tab.active);
+    if (source && !hist.stack.includes(source.id)) hist.touch(source.id);
+    const start = source ? hist.stack.indexOf(source.id) : hist.pointer;
+    const offset = command === "prev-tab" ? 1 : -1;
+    const targetTabId = hist.stack[start + offset];
+    if (source && preview) {
+      const byId = new Map(tabs.map((tab) => [tab.id, tab]));
+      const items = hist.stack.map((id) => {
+        const { title, url, favIconUrl } = byId.get(id);
+        return { id, title: title || url || "", url: url || "", favIconUrl: favIconUrl || "" };
+      });
+      if (await preview(source.id, items, start, offset)) return;
+    }
+
     if (targetTabId == null) return;
+    if (source) return this.confirmPreview(windowId, source.id, targetTabId);
+    return this.activateHistoryTab(windowId, hist, targetTabId);
+  }
 
+  async confirmPreview(windowId, sourceTabId, targetTabId) {
+    if (targetTabId === sourceTabId) return;
+    await this.load();
+    const focused = await this.browser.windows.getLastFocused({});
+    if (focused.id !== windowId || focused.focused === false) return;
+    const tabs = await this.browser.tabs.query({ windowId });
+    if (!tabs.some((tab) => tab.id === sourceTabId && tab.active)) return;
+    const hist = this.getHistory(windowId);
+    hist.prune(new Set(tabs.map((tab) => tab.id)));
+    if (!hist.stack.includes(targetTabId)) return;
+    return this.activateHistoryTab(windowId, hist, targetTabId);
+  }
+
+  async activateHistoryTab(windowId, hist, targetTabId) {
+    const previousTabId = hist.currentTabId;
+    hist.pointer = hist.stack.indexOf(targetTabId);
     this.expected = { windowId, tabId: targetTabId };
     await this.save();
     try {
@@ -83,6 +113,8 @@ export class MruManager {
       // Target vanished between prune and update; drop it and stay put.
       this.expected = null;
       hist.remove(targetTabId);
+      const previousIndex = hist.stack.indexOf(previousTabId);
+      if (previousIndex >= 0) hist.pointer = previousIndex;
       await this.save();
     }
   }

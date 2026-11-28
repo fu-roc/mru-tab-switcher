@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MRU Tab Switcher</title>
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="options.css">
+    <script src="options.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header class="page-header">
+        <span class="tab-mark" aria-hidden="true"></span>
+        <span id="product">MRU Tab Switcher</span>
+      </header>
+      <h1 id="heading">Keyboard shortcuts</h1>
+      <section class="settings-card" aria-labelledby="heading">
+        <dl id="shortcuts"></dl>
+        <footer class="settings-footer">
+          <p id="help" role="status">Changes take effect as soon as you save them in the browser.</p>
+          <button id="edit" type="button">Edit in browser <span aria-hidden="true">↗</span></button>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>
