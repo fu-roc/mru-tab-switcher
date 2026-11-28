@@ -1,120 +1,102 @@
 # MRU Tab Switcher
 
-Language: English | [简体中文](README.zh-CN.md)
+**Preview the tabs you used recently, then switch with a single key release.**
 
-A Chromium (Microsoft Edge / Google Chrome) Manifest V3 extension that lets you switch
-tabs by **most-recently-used (MRU) order** instead of the tab bar's physical order —
-behaving like browser history back/forward, but over your tab-click history.
+English · [简体中文](README.zh-CN.md)
 
-- **Prev** (`Alt+Z`) walks *back* toward older tabs you used.
-- **Next** (`Alt+X`) walks *forward* toward newer tabs.
-- **Overlay** (`Alt+Q`) pops a **centered** MRU list in the middle of the page; navigate with arrows and press Enter to switch.
-- A **toolbar popup** shows the current window's tabs in most-recently-used order; click any entry to jump straight to it.
+MRU Tab Switcher is a browser extension for Microsoft Edge and Google Chrome. It tracks the tabs you activate in each window, so you can move backward and forward through your recent work. If you just went from a pull request to a design doc, the previous tab is the pull request wherever it sits in the tab bar.
 
-Repeatedly pressing Prev keeps going deeper into history without reshuffling the
-order, so you can navigate several steps back and then forward again. As soon as you
-switch tabs manually, that tab jumps to the top of the history and the position resets.
+## Choose how to switch
 
-## Features
+| Default shortcut | What it opens | How to switch |
+| --- | --- | --- |
+| `Alt+Z` | A multi-tab preview, with the next older entry highlighted | Keep holding **Alt** and press **Z** or **X** to move the highlight. Release **Alt** to switch, or press **Esc** to cancel. |
+| `Alt+X` | The same preview, starting in the newer direction | Use this to walk forward after going back through tab history. At the newest entry, the panel says **No newer tab**. |
+| `Alt+Q` | A centered tab list | Use **↑ / ↓** or **J / K** to select a tab and **Enter** to open it. Press **Esc**, click outside, or press `Alt+Q` again to close it. |
+| Click the extension icon | A toolbar popup with tab icons, titles, and URLs | Click a row to open that tab, or choose **Settings** to view your shortcut bindings. |
 
-- Per-window MRU history (navigation never jumps focus to another window).
-- History back/forward semantics: stepping does not reshuffle the stack.
-- Toolbar popup listing tabs in MRU order (favicon + title + URL), with the current tab marked; click to activate.
-- Centered on-page overlay (`Alt+Q`) with keyboard navigation (↑/↓ or j/k, Enter to switch, Esc/click-outside to close); pressing the shortcut again closes it.
-- Configurable popup size: choose how many recent tabs the popup shows (5 / 8 / 10 / 15 / 20 / All), default **8**, saved to `chrome.storage.sync`.
-- Survives the MV3 service worker going idle (state kept in `chrome.storage.session`).
-- Handles tab close, tab detach/move-between-windows, and window close.
-- Zero runtime dependencies. Pure-logic core is fully unit-tested.
+The preview marks the current tab, highlights the pending target, and scrolls with the highlight.
 
-## Project structure
+## Install from source
 
+1. [Download the repository ZIP](https://github.com/fu-roc/mru-tab-switcher/archive/refs/heads/main.zip) and extract it, or clone the repository.
+
+   ```sh
+   git clone https://github.com/fu-roc/mru-tab-switcher.git
+   ```
+
+2. Open the extensions page in your browser.
+
+   | Browser | Address |
+   | --- | --- |
+   | Microsoft Edge | `edge://extensions` |
+   | Google Chrome | `chrome://extensions` |
+
+3. Turn on **Developer mode**, choose **Load unpacked**, and select the folder containing [`manifest.json`](manifest.json).
+4. Open the browser’s Extensions menu and pin MRU Tab Switcher if you want to keep its icon visible.
+
+After updating the source files, return to the extensions page and click **Reload** for MRU Tab Switcher.
+
+## Try it in three tabs
+
+Open three ordinary webpages in the same window and visit them in this order.
+
+```text
+A · Inbox  →  B · Pull request  →  C · Design doc
 ```
-mru-tab-switcher/
-├── manifest.json              # MV3 manifest: permissions, commands, action popup, module worker
-├── package.json               # test script (node:test), ESM
-├── src/
-│   ├── windowHistory.js       # Pure MRU model (no browser APIs) — unit-testable
-│   ├── mruManager.js          # Orchestration: persistence + chrome API (browser injected)
-│   ├── settings.js            # Popup preferences (limit) in chrome.storage.sync — unit-testable
-│   ├── background.js          # Thin entry point: wires events, injects overlay, answers messages
-│   ├── overlay.js             # Content script: centered on-page switcher (Shadow DOM, keyboard nav)
-│   ├── popup.html             # Toolbar popup markup
-│   ├── popup.css              # Popup styles (light/dark aware)
-│   └── popup.js               # Popup logic: fetch MRU list, render, click-to-activate
-└── test/
-    ├── windowHistory.test.js  # Unit tests for the pure model
-    └── mruManager.test.js     # Integration tests with a fake browser facade
-```
 
-The design separates three concerns so the logic can be tested without a browser:
+The tab history now starts with **C**, followed by **B** and **A**.
 
-1. **`WindowHistory`** — a plain class holding the stack + pointer with no side effects.
-2. **`MruManager`** — owns per-window histories, persistence, the "expected
-   activation" trick that distinguishes user tab switches from our own navigation, and
-   `getOrderedTabIds()` used by the popup. All browser access goes through an injected
-   facade (`chrome` in production, a fake in tests).
-3. **`background.js`** — registers event listeners, delegates to the manager, injects the
-   overlay content script on the `toggle-switcher` command, and answers the `getMruList` /
-   `setPopupLimit` / `activateTab` messages.
+| Starting from C | Highlight or result |
+| --- | --- |
+| Hold **Alt**, press **Z** | **B · Pull request** is highlighted while you stay on C. |
+| Keep holding **Alt**, press **Z** again | The highlight moves to **A · Inbox**. |
+| Keep holding **Alt**, press **X** | The highlight returns to **B · Pull request**. |
+| Release **Alt** | B becomes active. |
+| Press `Alt+X` again and release | You move forward to C. |
 
-Both the popup (`popup.*`) and the on-page overlay (`overlay.js`) are plain views: they ask
-the background worker for the MRU list and render it. The overlay is centered via a fixed,
-flexbox-centered backdrop and isolated from the host page using **Shadow DOM**. Tab
-titles/URLs are inserted via `textContent` (never `innerHTML`) to avoid markup injection
-from page-controlled titles.
+A shortcut-driven switch preserves the order of the history. If you click **A** in the browser’s tab bar after using the shortcuts, A becomes the newest entry and starts a new backward/forward walk. Each browser window has its own history.
 
-## Install (load unpacked)
+## Settings and display
 
-### Microsoft Edge
-1. Open `edge://extensions`.
-2. Enable **Developer mode**.
-3. Click **Load unpacked** and select this folder.
+- **Change a shortcut.** Open the toolbar popup, choose **Settings**, and click **Edit in browser**. Set the combination on the browser’s extensions shortcuts page. You can also open `edge://extensions/shortcuts` or `chrome://extensions/shortcuts` directly.
+- **Change the list size.** Use **Tabs to show** at the bottom of the popup. The default is **8**, with **5**, **10**, **15**, **20**, and **All** also available. This setting applies to the toolbar popup and the `Alt+Q` list. The `Alt+Z` / `Alt+X` preview uses the full tracked history for the current window.
+- **Check the current binding.** The settings page shows the keys currently registered by the browser, including shortcuts marked **Unassigned**. The popup and settings page follow the system light or dark appearance.
 
-### Google Chrome
-1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Click **Load unpacked** and select this folder.
+## Troubleshooting
 
-## Shortcuts
+| Symptom | What to check |
+| --- | --- |
+| Pressing `Alt+X` says there is no newer tab | You’re already at the most recently used entry. Use `Alt+Z` to step back, then `Alt+X` to step forward. |
+| Neither preview nor the `Alt+Q` list appears on a browser page | Browser settings, extension stores, the built-in PDF viewer, and the default new-tab page can block script injection. Use the toolbar popup there. `Alt+Z` and `Alt+X` can switch directly when a target exists. |
+| The shortcut does nothing on an ordinary webpage | Check the active binding under **Settings**. If it is unassigned or clashes with another extension, set a different key combination in the browser. Also check that you have activated more than one tab in the current window. |
+| The switch happens after a short delay | If the page receives no key event after the preview opens, an approximately 750 ms fallback can apply the preview. |
+| The history looks empty after restarting the browser | Tab history is stored for the current browser session. Visit a few tabs in the same window to build it again. |
 
-Default keys:
+## Data and permissions
 
-| Action | Shortcut |
-| ------ | -------- |
-| Open centered overlay switcher | `Alt+Q` |
-| Previous (older) tab | `Alt+Z` |
-| Next (newer) tab     | `Alt+X` |
+| Manifest permission | Used for |
+| --- | --- |
+| `tabs` | Reading tab titles, URLs, icons, and activation events, and switching to a selected tab. |
+| `storage` | Keeping tab history in session storage and saving the list-size preference in browser sync storage. |
+| `activeTab`, `scripting` | Showing the preview or centered list on the active page when its shortcut is invoked. |
 
-Open **Settings** from the toolbar popup to see the active shortcuts. Select **Edit in browser** to change them.
+The extension runs directly from these source files with no build step or runtime package dependencies.
 
-## Usage
+## Development
 
-1. Open three or more tabs and click through them, e.g. **A → B → C**.
-2. Hold **Alt** and press **Z** to open a multi-tab preview in recent-use order. The current tab is marked and the target is highlighted. Press **Z** again to highlight the next older tab.
-3. While holding **Alt**, press **X** to move toward newer tabs. Release **Alt** to activate the previewed tab, or press **Esc** to cancel.
-4. Manually click any tab: it becomes the newest entry and the history position resets.
-5. Press `Alt+Q` to open the **centered overlay** in the middle of the page. The last-used
-   tab is preselected, so a single **Enter** switches back. Use ↑/↓ (or j/k) to move,
-   Enter to switch, Esc or click outside to close. Pressing `Alt+Q` again also closes it.
-6. Click the toolbar icon to open the popup and see the MRU order; click any row to jump to
-   that tab. Use the **Show** selector at the bottom to change how many recent tabs are
-   listed (default 8).
+Use Node.js 18 or newer to run the tests.
 
-## Testing
-
-Requires Node.js 18+ (uses the built-in `node:test` runner — no install step).
-
-```bash
+```sh
 npm test
 ```
 
-## Limitations
+| Source | Responsibility |
+| --- | --- |
+| [`src/windowHistory.js`](src/windowHistory.js) | MRU ordering, history position, and pruning. |
+| [`src/mruManager.js`](src/mruManager.js) and [`src/background.js`](src/background.js) | Per-window history, Chrome API events, and shortcut handling. |
+| [`src/tabPreview.js`](src/tabPreview.js) and [`src/overlay.js`](src/overlay.js) | Multi-tab preview and centered keyboard switcher. |
+| [`src/popup.html`](src/popup.html) and [`src/options.html`](src/options.html) | Toolbar popup and shortcut settings. |
+| [`test/`](test/) | Automated coverage for history, settings, and manager behavior with a mock browser. |
 
-- Chromium MV3 only. Firefox would need a manifest tweak and a `browser.*` polyfill.
-- The centered overlay is injected into the page, so it **cannot appear on restricted
-  pages** — browser-internal URLs (`edge://`, `chrome://`), the extensions/web store, the
-  PDF viewer, and the default new-tab page forbid content-script injection. On those pages
-  the `Alt+Q` shortcut does nothing; use the toolbar popup or `Alt+Z`/`Alt+X` instead.
-- Prev and Next switch directly on pages that block injection. When the page receives no keyboard events after the preview opens, a short timer commits the preview.
-- History is per-window by design and does not persist across full browser restarts
-  (session storage is cleared); each window is re-seeded with its active tab on startup.
+After changing shortcut behavior, also test the three-tab example in Edge or Chrome. Check both ends of the history, holding and releasing the modifier, and **Esc** cancellation. The Node tests exercise the extension logic with mock browser APIs. Shortcut delivery comes from the browser and operating system.
